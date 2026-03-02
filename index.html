@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dark & Cyan To-Do</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    
+    <style>
+        :root {
+            --dark-bg: #000000;
+            --card-bg: #000000;
+            --sun-light: #22b4d1be;
+            --sun-glow: rgb(0, 229, 255);
+            --text-color: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: var(--dark-bg);
+            background-image: radial-gradient(circle at 10% 10%, rgba(0, 204, 255, 0.525) 0%, transparent 40%);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+        }
+
+        .todo-container {
+            background: var(--card-bg);
+            border: 1px solid rgba(5, 135, 152, 0.638);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgb(0, 0, 0), 0 0 20px rgba(0, 229, 255, 0.581);
+            padding: 40px;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .header-title {
+            color: var(--sun-light);
+            text-shadow: 0 0 15px var(--sun-glow);
+            font-weight: 800;
+            margin-bottom: 30px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .input-group {
+            background: transparent;
+            border-radius: 15px;
+            padding: 5px;
+            border: 1px solid #0096c4;
+            transition: all 0.3s;
+        }
+
+        /* استایل برای سفید کردن رنگ Placeholder */
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.8) !important;
+            opacity: 1;
+        }
+
+        .input-group:focus-within {
+            border-color: var(--sun-light);
+            box-shadow: 0 0 10px var(--sun-glow);
+        }
+
+        .form-control {
+            background: transparent;
+            border: none;
+            color: white !important;
+            padding: 12px 20px;
+        }
+
+        .form-control:focus {
+            background: transparent;
+            box-shadow: none;
+        }
+
+        .btn-sun {
+            background: var(--sun-light);
+            color: #000;
+            border-radius: 12px !important;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-sun:hover {
+            background: #fff;
+            box-shadow: 0 0 20px var(--sun-light);
+            transform: scale(1.05);
+        }
+
+        @keyframes sunRise {
+            from { opacity: 0; transform: translateY(20px) scale(0.9); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #000000;
+            margin-bottom: 15px;
+            padding: 15px 20px;
+            border-radius: 16px;
+            border: 2px solid rgba(0, 183, 255, 0.534);
+            animation: sunRise 0.5s ease-out forwards;
+            border-left: 4px solid var(--sun-light);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .todo-item:hover {
+            background: #00354766;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            border-left-width: 8px;
+        }
+
+        .todo-item.completed {
+            border-left-color: #00eaff;
+            opacity: 0.5;
+        }
+
+        .check-btn {
+            color: var(--sun-light);
+            font-size: 1.3rem;
+            cursor: pointer;
+            /* حذف margin-left و استفاده از کلاس bootstrap در html */
+        }
+        .delete-btn {
+            color: #ff4d4d;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: rgba(255, 77, 77, 0.177);
+            transform: rotate(15deg);
+        }
+    </style>
+</head>
+<body>
+
+<div class="todo-container">
+    <h2 class="header-title"><i class="bi bi-brightness-high-fill"></i> TO DO LIST</h2>
+    
+    <div class="input-group mb-4">
+        <input type="text" id="todoInput" class="form-control" placeholder="Write something...">
+        <button class="btn btn-sun" type="button" id="addBtn">
+            <i class="bi bi-plus-lg"></i>
+        </button>
+    </div>
+
+    <div id="todoList"></div>
+</div>
+<script>
+    const todoInput = document.getElementById('todoInput');
+    const addBtn = document.getElementById('addBtn');
+    const todoList = document.getElementById('todoList');
+
+    document.addEventListener('DOMContentLoaded', getTodos);
+    addBtn.addEventListener('click', addTodo);
+    todoInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') addTodo(); });
+
+    function addTodo() {
+        const text = todoInput.value;
+        if (text.trim() === "") return;
+
+        const todoObj = { id: Date.now(), text: text, completed: false };
+        createTodoElement(todoObj);
+        saveLocalTodo(todoObj);
+        todoInput.value = "";
+    }
+
+  function createTodoElement(todo) {
+    const div = document.createElement('div');
+    div.classList.add('todo-item');
+    if (todo.completed) div.classList.add('completed');
+    div.setAttribute('data-id', todo.id);
+
+    // اضافه کردن کلاس me-3 به آیکون برای ایجاد فاصله با متن
+    div.innerHTML = `
+        <div class="d-flex align-items-center">
+            <i class="bi ${todo.completed ? 'bi-check-circle-fill' : 'bi-circle'} check-btn me-3" 
+               onclick="toggleComplete(${todo.id})"></i>
+            <span style="${todo.completed ? 'text-decoration: line-through;' : ''}">${todo.text}</span>
+        </div>
+        <i class="bi bi-trash3 delete-btn" onclick="removeTodo(${todo.id})"></i>
+    `;
+    todoList.prepend(div); 
+}
+
+    function saveLocalTodo(todo) {
+        let todos = localStorage.getItem('todos') ? JSON.parse(localStorage.getItem('todos')) : [];
+        todos.push(todo);
+        localStorage.setItem('todos', JSON.stringify(todos));
+    }
+
+    function getTodos() {
+        let todos = localStorage.getItem('todos') ? JSON.parse(localStorage.getItem('todos')) : [];
+        todos.sort((a,b) => b.id - a.id).forEach(todo => createTodoElement(todo));
+    }
+
+    function removeTodo(id) {
+        let todos = JSON.parse(localStorage.getItem('todos'));
+        todos = todos.filter(t => t.id !== id);
+        localStorage.setItem('todos', JSON.stringify(todos));
+        const element = document.querySelector(`[data-id="${id}"]`);
+        element.style.transform = "scale(0.8)";
+        element.style.opacity = "0";
+        setTimeout(() => element.remove(), 300);
+    }
+
+    function toggleComplete(id) {
+        let todos = JSON.parse(localStorage.getItem('todos'));
+        const todo = todos.find(t => t.id === id);
+        todo.completed = !todo.completed;
+        localStorage.setItem('todos', JSON.stringify(todos));
+        
+        todoList.innerHTML = '';
+        getTodos();
+    }
+</script>
+
+</body>
+</html>
